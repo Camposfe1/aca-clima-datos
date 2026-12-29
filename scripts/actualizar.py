@@ -172,9 +172,29 @@ def main():
     ahora = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     indice = {"actualizado": ahora, "fuente": "SMN-CONAGUA", "estados": []}
 
+    carpeta_mun = os.path.join(a.salida, "mun")
+    os.makedirs(carpeta_mun, exist_ok=True)
+
     for ides, est in sorted(estados.items()):
         nombre_archivo = f"estado_{ides}.json"
-        cuerpo = {"actualizado": ahora, "ides": ides, "estado": est["nombre"], "municipios": est["municipios"]}
+        ligero = {}
+        for idmun, m in est["municipios"].items():
+            ligero[idmun] = {"nombre": m["nombre"], "lat": m["lat"], "lon": m["lon"]}
+            m_horas = [h for h in m["horas"] if h["n"] is None or h["n"] >= 0]
+            completo = {
+                "actualizado": ahora,
+                "cve": ides + idmun,
+                "nombre": m["nombre"],
+                "estado": est["nombre"],
+                "lat": m["lat"],
+                "lon": m["lon"],
+                "dh": m["dh"],
+                "dias": m["dias"],
+                "horas": m_horas,
+            }
+            with open(os.path.join(carpeta_mun, f"{ides}{idmun}.json"), "w", encoding="utf-8") as f:
+                json.dump(completo, f, ensure_ascii=False, separators=(",", ":"))
+        cuerpo = {"actualizado": ahora, "ides": ides, "estado": est["nombre"], "municipios": ligero}
         with open(os.path.join(a.salida, nombre_archivo), "w", encoding="utf-8") as f:
             json.dump(cuerpo, f, ensure_ascii=False, separators=(",", ":"))
         indice["estados"].append(
